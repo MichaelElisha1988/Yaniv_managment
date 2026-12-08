@@ -191,7 +191,7 @@ export const GameStorage = {
         date: new Date().toISOString(),
         ...gameSummary,
       });
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(existing.slice(0, 20)));
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(existing.slice(0, 200)));
     } catch (e) {
       console.error('Failed to archive game:', e);
     }

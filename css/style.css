@@ -1361,3 +1361,44 @@ input:checked + .slider:before {
 button {
   touch-action: manipulation;
 }
+
+/* Stats */
+#stats-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#stats-body .stats-summary-grid { margin: 0; text-align: center; }
+.stats-title { color: var(--accent-gold); font-size: 0.95rem; margin-top: 8px; }
+.stats-records, .stats-empty, .stats-game-scores { color: var(--text-muted); font-size: 0.8rem; }
+
+.stats-player, .stats-game {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.stats-player-head {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.stats-player .progress-bar-bg { flex-shrink: 0; }
+
+.stats-player-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 10px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.stats-player-grid strong { color: var(--text-main); }
