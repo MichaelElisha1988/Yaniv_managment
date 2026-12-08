@@ -85,6 +85,10 @@ body::before {
   padding: 12px 14px 28px;
 }
 
+#app {
+  padding-top: calc(12px + env(safe-area-inset-top));
+}
+
 @media (min-width: 600px) {
   #app {
     padding: 20px 24px 36px;

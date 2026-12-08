@@ -692,6 +692,17 @@ export class YanivUI {
       `).join('');
     }
 
+    const btnShare = document.getElementById('btn-share-result');
+    if (btnShare) {
+      btnShare.onclick = () => {
+        const ranking = game.getLeaderboard()
+          .map((p, i) => `${['🥇', '🥈', '🥉'][i] || `${i + 1}.`} ${p.name}: ${p.totalScore}`)
+          .join('\n');
+        const text = `🃏 תוצאות יניב\n👑 המנצח: ${winner?.name || '-'}\n\n${ranking}\n\nסבבים: ${stats.totalRounds} · אספים: ${stats.asafCount}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      };
+    }
+
     const btnRematch = document.getElementById('btn-rematch');
     if (btnRematch) btnRematch.onclick = onRematch;
 

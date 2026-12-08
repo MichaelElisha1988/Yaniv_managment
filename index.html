@@ -7,6 +7,9 @@
   <meta name="description" content="אפליקציה מתקדמת לניהול משחק יניב (עד 5 שחקנים), שמירת שחקנים וסטטיסטיקות ב-LocalStorage, חישוב אסף, חצאים, ואפשרות עצירת משחק באמצע." />
   <meta name="theme-color" content="#051910" />
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
 </head>
 <body>
   <canvas id="confetti-canvas"></canvas>
@@ -181,6 +184,10 @@
           <h3 style="color: var(--accent-gold); font-size: 1rem; margin-bottom: 8px;">דירוג סופי:</h3>
           <div id="victory-podium-list"></div>
         </div>
+
+        <button type="button" id="btn-share-result" class="btn-primary" style="width: 100%; padding: 12px; margin-bottom: 8px;">
+          שתף תוצאות בוואטסאפ 📤
+        </button>
 
         <div style="display: flex; gap: 8px; justify-content: center;">
           <button type="button" id="btn-rematch" class="btn-primary btn-gold" style="flex: 1; padding: 12px;">
