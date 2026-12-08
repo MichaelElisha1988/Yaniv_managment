@@ -189,6 +189,12 @@ class App {
         const name = inputPlayerName.value.trim();
         if (!name) return;
 
+        // שם קיים היה מאפס את הסטטיסטיקה של השחקן
+        if (GameStorage.getSavedPlayers().some(p => p.name.trim().toLowerCase() === name.toLowerCase())) {
+          this.ui.showToast('כבר יש שחקן בשם הזה', '⚠️');
+          return;
+        }
+
         const avatar = AVATARS[this.savedPlayers.length % AVATARS.length];
         const color = COLORS[this.savedPlayers.length % COLORS.length];
 
@@ -220,6 +226,7 @@ class App {
         );
 
         this.ui.showToast(`השחקן "${name}" נשמר במאגר בהצלחה`, '✅');
+        this.autoSync();
       });
     }
 
@@ -689,6 +696,10 @@ class App {
     // סנכרון אוטומטי בפתיחת האפליקציה ובחזרה לאינטרנט
     this.autoSync();
     window.addEventListener('online', () => this.autoSync());
+    // בטלפון, פתיחה מחדש היא לרוב חזרה מהרקע בלי טעינה מחדש
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') this.autoSync();
+    });
   }
 
   showSyncStatus(status) {
