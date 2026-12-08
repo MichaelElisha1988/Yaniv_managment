@@ -304,7 +304,7 @@ class App {
     }
 
     // סגירת חלונות צפייה בלחיצה על הרקע (לא בהזנת סבב, כדי לא לאבד נתונים)
-    ['modal-history', 'modal-pause-game'].forEach(id => {
+    ['modal-history', 'modal-pause-game', 'modal-stats'].forEach(id => {
       const modal = document.getElementById(id);
       if (modal) {
         modal.addEventListener('click', (e) => {
@@ -312,6 +312,14 @@ class App {
         });
       }
     });
+
+    // סטטיסטיקה
+    const btnStats = document.getElementById('btn-open-stats');
+    if (btnStats) {
+      btnStats.addEventListener('click', () => {
+        this.ui.openStatsModal(GameStorage.getArchivedGames());
+      });
+    }
 
     // 8. ביטול סבב (Undo)
     const btnUndoRound = document.getElementById('btn-undo-round');
@@ -665,11 +673,15 @@ class App {
     this.loadRoster();
 
     // ארכיון
+    const gameStats = this.game.getStats();
     GameStorage.archiveCompletedGame({
       winner: winner?.name,
       rounds: this.game.history.length,
       targetScore: this.game.settings.targetScore,
-      players: this.game.players.map(p => ({ name: p.name, score: p.totalScore })),
+      players: this.game.players.map(p => ({ name: p.name, score: p.totalScore, stats: gameStats.playerStats[p.id] })),
+      asafs: this.game.history
+        .filter(r => r.isAsaf)
+        .map(r => ({ by: r.asafPlayerName, on: r.callerName })),
     });
     GameStorage.clearActiveGame();
 

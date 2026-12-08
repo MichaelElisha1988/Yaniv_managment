@@ -23,6 +23,7 @@
         </div>
       </div>
       <div class="header-actions">
+        <button type="button" class="btn-icon" id="btn-open-stats" title="סטטיסטיקה">📊</button>
         <button type="button" class="btn-icon" id="btn-open-data-modal" title="העתקה והדבקת נתונים">💾</button>
         <button type="button" class="btn-icon" id="btn-new-game-header" title="תפריט ראשי / משחק חדש">⚙️</button>
       </div>
@@ -250,6 +251,17 @@
             סגור
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div id="modal-stats" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3><span>📊</span> סטטיסטיקה</h3>
+          <button type="button" onclick="document.getElementById('modal-stats').classList.remove('open')" class="btn-icon" style="width: 32px; height: 32px;">✕</button>
+        </div>
+        <div id="stats-body"></div>
       </div>
     </div>
 

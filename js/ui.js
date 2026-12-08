@@ -4,6 +4,7 @@
  */
 
 import { fireConfetti } from './confetti.js';
+import { computeAnalytics } from './analytics.js';
 import { MAX_PLAYERS, MIN_PLAYERS } from './game.js';
 
 export class YanivUI {
@@ -563,6 +564,73 @@ export class YanivUI {
   closeHistoryModal() {
     const modal = document.getElementById('modal-history');
     if (modal) modal.classList.remove('open');
+  }
+
+  /**
+   * מודאל סטטיסטיקה על כל המשחקים שהסתיימו
+   */
+  openStatsModal(games) {
+    const modal = document.getElementById('modal-stats');
+    const body = document.getElementById('stats-body');
+    if (!modal || !body) return;
+
+    const data = computeAnalytics(games);
+    const esc = (v) => this.escapeHtml(v);
+    const date = (v) => (v ? new Date(v).toLocaleDateString('he-IL') : '');
+    const box = (num, label) => `<div class="stat-box"><div class="stat-num">${num}</div><div class="stat-label">${label}</div></div>`;
+
+    if (data.totalGames === 0) {
+      body.innerHTML = '<div class="stats-empty">עדיין אין משחקים שהסתיימו. הנתונים יופיעו אחרי המשחק הראשון.</div>';
+      modal.classList.add('open');
+      return;
+    }
+
+    const playersHtml = data.players.map((p, i) => `
+      <div class="stats-player">
+        <div class="stats-player-head">
+          <strong>${i + 1}. ${esc(p.name)}</strong>
+          <span>ניצחונות: ${p.wins} · משחקים: ${p.games} (${p.winRate}%)</span>
+        </div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: ${p.winRate}%; background: var(--accent-gold);"></div></div>
+        <div class="stats-player-grid">
+          <span>ניקוד סופי ממוצע: <strong>${p.avgScore}</strong></span>
+          <span>רצף שיא: <strong>${p.bestStreak}</strong></span>
+          ${p.detailedGames > 0 ? `
+            <span>הצלחה ביניב: <strong>${p.yanivRate === null ? '-' : `${p.yanivRate}%`}</strong></span>
+            <span>עשה אסף: <strong>${p.asafMade}</strong> · קיבל: <strong>${p.asafReceived}</strong></span>
+            <span>איפוסים: <strong>${p.resets}</strong></span>
+            <span>סבב גרוע ביותר: <strong>${p.worstRound}</strong></span>
+          ` : ''}
+        </div>
+      </div>
+    `).join('');
+
+    const rivalHtml = data.rivalries.length
+      ? `<h4 class="stats-title">⚡ מי תופס את מי באסף</h4>
+         ${data.rivalries.map(r => `<div class="preview-row"><span>${esc(r.by)} תפס את ${esc(r.on)}</span><strong>${r.count}</strong></div>`).join('')}`
+      : '';
+
+    const recentHtml = games.slice(0, 10).map(g => `
+      <div class="stats-game">
+        <div class="preview-row"><strong>🏆 ${esc(g.winner || '-')}</strong><span>${date(g.date)} · ${Number(g.rounds) || 0} סבבים</span></div>
+        <div class="stats-game-scores">${(g.players || []).map(p => `${esc(p.name)} ${Number(p.score) || 0}`).join(' · ')}</div>
+      </div>
+    `).join('');
+
+    body.innerHTML = `
+      <div class="stats-summary-grid">
+        ${box(data.totalGames, 'משחקים')}
+        ${box(data.totalRounds, 'סבבים')}
+        ${box(data.avgRounds, 'סבבים בממוצע')}
+      </div>
+      ${data.longest ? `<div class="stats-records">המשחק הארוך: ${data.longest.rounds} סבבים · הקצר: ${data.shortest.rounds}</div>` : ''}
+      <h4 class="stats-title">👑 טבלת שחקנים</h4>
+      ${playersHtml}
+      ${rivalHtml}
+      <h4 class="stats-title">🕘 משחקים אחרונים</h4>
+      ${recentHtml}
+    `;
+    modal.classList.add('open');
   }
 
   /**
