@@ -64,13 +64,23 @@ export function getNickname(stats) {
   const calls = s.yaniv + s.got;
 
   if (s.played === 0 && calls === 0) return '🐣 טרי מהאריזה';
+  if (s.got >= 10 && s.made >= 10) return '🎢 רכבת ההרים';
   if (s.got >= 3 && s.got >= s.yaniv) return '🧲 מגנט לאספים';
+  if (s.won >= 10 && s.won / s.played >= 0.4) return '🐐 העז האגדית';
   if (s.played >= 3 && s.won / s.played >= 0.5) return '👑 הבוס של השולחן';
   if (s.made >= 5 && s.made >= s.got * 2) return '🥷 הנינג\'ה מהמארב';
   if (s.resets >= 3 && s.resets >= s.played / 2) return '🪄 קוסם האיפוסים';
   if (calls >= 10 && s.yaniv / calls >= 0.85) return '🧊 דם קר';
+  if (s.yaniv >= 5 && s.got === 0) return '🦊 השועל הזהיר';
   if (s.played >= 5 && s.won === 0) return '🎁 התורם הנדיב';
+  if (s.played >= 5 && s.made === 0) return '🕊️ הפציפיסט';
   if (s.played >= 5 && calls <= s.played) return '🐢 מחכה לקלף המושלם';
   if (calls >= s.played * 4 && calls >= 8) return '🔫 אצבע קלה על היניב';
+  if (s.played >= 20) return '🛋️ חלק מהריהוט';
+  if (s.got >= 1 && s.yaniv === 0) return '🙈 צעק מוקדם מדי';
+  if (s.played <= 3 && s.won >= 1) return '🍀 מזל של מתחילים';
+  if (s.played <= 3 && s.made >= 1) return '🦂 העקרב';
+  if (s.played <= 3 && s.resets >= 1) return '🧮 מחשבון מהלך';
+  if (s.played <= 3 && s.yaniv >= 1) return '📣 הצעקן החדש';
   return '🕵️ הסוס השחור';
 }
