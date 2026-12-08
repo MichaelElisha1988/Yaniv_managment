@@ -623,65 +623,80 @@ class App {
     const section = document.getElementById('cloud-section');
     if (!section || !Cloud.isConfigured()) return;
     section.hidden = false;
+    this.updateCloudView();
 
-    const codeBox = document.getElementById('cloud-my-code');
     const input = document.getElementById('input-cloud-code');
-    const btnUpload = document.getElementById('btn-cloud-upload');
-    const btnDownload = document.getElementById('btn-cloud-download');
-
-    const showCode = () => {
-      const code = Cloud.getMyCode();
-      codeBox.hidden = !code;
-      codeBox.textContent = code ? `הקוד שלך: ${code}` : '';
+    const onClick = (id, action) => {
+      const button = document.getElementById(id);
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+          await action();
+        } catch (e) {
+          console.error('Cloud sync failed:', e);
+          this.ui.showToast('הסנכרון נכשל. בדקו את החיבור לאינטרנט.', '⚠️');
+        }
+        this.updateCloudView();
+        button.disabled = false;
+      });
     };
-    showCode();
 
-    btnUpload.addEventListener('click', async () => {
-      btnUpload.disabled = true;
-      try {
-        const code = await Cloud.upload(GameStorage.exportAllData());
-        showCode();
-        this.ui.showToast(`הנתונים נשמרו! הקוד: ${code}`, '☁️', 5000);
-      } catch (e) {
-        console.error('Cloud upload failed:', e);
-        this.ui.showToast('השמירה בענן נכשלה. בדקו את החיבור לאינטרנט.', '⚠️');
-      }
-      btnUpload.disabled = false;
+    onClick('btn-cloud-create', async () => {
+      const code = await Cloud.create();
+      this.refreshAfterSync();
+      this.ui.showToast(`נוצר קוד: ${code}`, '☁️', 5000);
     });
 
-    btnDownload.addEventListener('click', async () => {
+    onClick('btn-cloud-join', async () => {
       const code = input.value.trim();
       if (!isValidCode(code)) {
         this.ui.showToast('הקוד חייב להכיל 9 ספרות', '⚠️');
-        return;
+      } else if (await Cloud.join(code)) {
+        input.value = '';
+        this.refreshAfterSync();
+        this.ui.showToast('המכשיר מחובר והנתונים מוזגו', '✅');
+      } else {
+        this.ui.showToast('לא נמצאו נתונים עבור הקוד הזה', '⚠️');
       }
-      btnDownload.disabled = true;
-      try {
-        const data = await Cloud.download(code);
-        if (data === null) {
-          this.ui.showToast('לא נמצאו נתונים עבור הקוד הזה', '⚠️');
-        } else {
-          const confirmed = await this.ui.confirmDialog({
-            title: 'טעינת נתונים מהענן',
-            message: 'היסטוריית המשחקים והמשחק הפעיל במכשיר יוחלפו, ושחקנים עם אותו שם יעודכנו. להמשיך?',
-            icon: '☁️',
-            confirmText: 'טען נתונים',
-            cancelText: 'ביטול',
-            isDanger: true,
-          });
-          if (confirmed) {
-            const result = GameStorage.importAllData(data);
-            if (!result.success) throw new Error(result.error);
-            this.ui.showToast('הנתונים נטענו בהצלחה', '✅');
-            setTimeout(() => location.reload(), 1200);
-          }
-        }
-      } catch (e) {
-        console.error('Cloud download failed:', e);
-        this.ui.showToast('הטעינה מהענן נכשלה', '⚠️');
-      }
-      btnDownload.disabled = false;
     });
+
+    onClick('btn-cloud-sync', async () => {
+      await Cloud.sync();
+      this.refreshAfterSync();
+      this.ui.showToast('הנתונים מסונכרנים', '✅');
+    });
+
+    onClick('btn-cloud-disconnect', async () => {
+      Cloud.disconnect();
+    });
+
+    // סנכרון אוטומטי בפתיחת האפליקציה ובחזרה לאינטרנט
+    this.autoSync();
+    window.addEventListener('online', () => this.autoSync());
+  }
+
+  updateCloudView() {
+    const code = Cloud.getMyCode();
+    document.getElementById('cloud-connected').hidden = !code;
+    document.getElementById('cloud-disconnected').hidden = Boolean(code);
+    document.getElementById('cloud-my-code').textContent = code ? `הקוד שלכם: ${code}` : '';
+  }
+
+  async autoSync() {
+    if (!Cloud.isConfigured() || !Cloud.getMyCode()) return;
+    try {
+      await Cloud.sync();
+      this.refreshAfterSync();
+    } catch (e) {
+      console.warn('Auto sync failed:', e);
+    }
+  }
+
+  refreshAfterSync() {
+    this.savedPlayers = GameStorage.getSavedPlayers();
+    if (document.getElementById('view-setup')?.classList.contains('active')) {
+      this.loadRoster();
+    }
   }
 
   getUnlockedAchievements() {
@@ -756,6 +771,9 @@ class App {
   }
 
   handleGameFinished() {
+    // אחרי שהנתונים של המשחק נרשמים
+    setTimeout(() => this.autoSync(), 0);
+
     const winner = this.game.winner;
 
     // עדכון ניצחון ומשחקים ששוחקו לכל המשתתפים

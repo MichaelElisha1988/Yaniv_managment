@@ -1542,3 +1542,6 @@ button {
   font-weight: 800;
   user-select: all;
 }
+
+.cloud-block { display: flex; flex-direction: column; gap: 8px; }
+.cloud-block[hidden] { display: none; }
