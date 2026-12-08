@@ -180,6 +180,11 @@ export class YanivUI {
         }
       }
 
+      const reset = game.getNextReset(player.totalScore);
+      const resetText = reset
+        ? `<span class="reset-tip">✂️ ${reset.remaining} נק' לאיפוס ל-${reset.to} (ב-${reset.at})</span>`
+        : '';
+
       return `
         <div class="player-card ${isLeader ? 'is-leader' : ''} ${player.isEliminated ? 'is-eliminated' : ''}" data-player-id="${player.id}">
           ${hadHalvingLastRound ? `<div class="halved-badge">✂️ חצי!</div>` : ''}
@@ -202,7 +207,7 @@ export class YanivUI {
 
             <div class="player-score-box">
               <div class="score-number">${player.totalScore}</div>
-              <div class="score-label">מתוך ${targetScore}</div>
+              <div class="score-label">פסילה מעל ${targetScore}</div>
             </div>
           </div>
 
@@ -212,8 +217,9 @@ export class YanivUI {
 
           <div class="player-card-footer">
             <span>${lastScoreText || 'טרם שוחק'}</span>
-            <span>${player.isEliminated ? 'מחוץ למשחק' : `${targetScore - player.totalScore} נק' לפסילה`}</span>
+            <span>${player.isEliminated ? 'מחוץ למשחק' : `${targetScore + 1 - player.totalScore} נק' לפסילה`}</span>
           </div>
+          ${player.isEliminated ? '' : resetText}
         </div>
       `;
     }).join('');
@@ -340,7 +346,7 @@ export class YanivUI {
           this.roundCardInputs[pid] = val;
 
           // Sync quick-chip button highlight
-          const card = input.closest('.score-entry-card');
+          const card = input.closest('.score-entry-row');
           if (card) {
             card.querySelectorAll('.chip-btn').forEach(btn => {
               const bVal = parseInt(btn.getAttribute('data-val'), 10);
@@ -382,22 +388,20 @@ export class YanivUI {
     }
 
     const caller = game.players.find(p => p.id === this.selectedCallerId);
-    const callerCards = Number(this.roundCardInputs[this.selectedCallerId] ?? 0);
-    const activePlayers = game.getActivePlayers();
+    const { callerCards, activePlayers, asafPlayer, roundScores, halvingEvents, newTotals } =
+      game.computeRound(this.selectedCallerId, this.roundCardInputs);
+    const minOpponent = asafPlayer ? roundScores[asafPlayer.id] : null;
 
-    let asafPlayer = null;
-    let minOpponent = Infinity;
-
-    for (const p of activePlayers) {
-      if (p.id === this.selectedCallerId) continue;
-      const v = Number(this.roundCardInputs[p.id] ?? 0);
-      if (v <= callerCards) {
-        if (v < minOpponent) {
-          minOpponent = v;
-          asafPlayer = p;
-        }
-      }
-    }
+    const totalsHtml = `
+      <div class="preview-totals">
+        ${activePlayers.map(p => {
+          const total = newTotals[p.id];
+          let note = '';
+          if (halvingEvents.some(h => h.playerId === p.id)) note = ' ✂️';
+          else if (total > game.settings.targetScore) note = ' ⛔ נפסל';
+          return `<div class="preview-row"><span>${this.escapeHtml(p.name)}</span><strong><bdi dir="ltr">${p.totalScore} → ${total}</bdi>${note}</strong></div>`;
+        }).join('')}
+      </div>`;
 
     if (asafPlayer) {
       const penalty = game.settings.asafRule === 'fixed30' ? 30 : callerCards + 30;
@@ -409,6 +413,7 @@ export class YanivUI {
             <div style="font-size: 0.78rem; opacity: 0.9;">${this.escapeHtml(caller.name)} יספוג עונש אסף (+${penalty} נק'). ${this.escapeHtml(asafPlayer.name)} יקבל ${minOpponent} נק' (ערך קלפיו).</div>
           </div>
         </div>
+        ${totalsHtml}
       `;
     } else {
       previewBox.innerHTML = `
@@ -416,6 +421,7 @@ export class YanivUI {
           <span>✅</span>
           <span>יניב מוצלח! ${this.escapeHtml(caller.name)} מקבל 0 נקודות.</span>
         </div>
+        ${totalsHtml}
       `;
     }
   }
@@ -508,9 +514,9 @@ export class YanivUI {
       tbody.innerHTML = game.history.map(round => {
         let statusBadge = '';
         if (round.isAsaf) {
-          statusBadge = `<span style="color:var(--accent-ruby); font-weight:700;">🚨 אסף! (${round.asafPlayerName})</span>`;
+          statusBadge = `<span style="color:var(--accent-ruby); font-weight:700;">🚨 אסף! (${this.escapeHtml(round.asafPlayerName)})</span>`;
         } else {
-          statusBadge = `<span style="color:var(--accent-emerald); font-weight:700;">📣 יניב (${round.callerName})</span>`;
+          statusBadge = `<span style="color:var(--accent-emerald); font-weight:700;">📣 יניב (${this.escapeHtml(round.callerName)})</span>`;
         }
 
         return `
