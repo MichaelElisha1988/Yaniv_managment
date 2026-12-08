@@ -1521,3 +1521,24 @@ button {
   border-color: var(--border-gold);
   background: rgba(251, 191, 36, 0.14);
 }
+
+/* Cloud backup */
+.cloud-section {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.cloud-section[hidden], .cloud-code[hidden] { display: none; }
+.cloud-title { font-weight: 700; color: var(--accent-gold); font-size: 0.95rem; }
+
+.cloud-code {
+  text-align: center;
+  font-family: var(--font-num);
+  font-size: 1.2rem;
+  font-weight: 800;
+  user-select: all;
+}
