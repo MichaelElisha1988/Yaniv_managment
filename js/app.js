@@ -303,6 +303,16 @@ class App {
       });
     }
 
+    // סגירת חלונות צפייה בלחיצה על הרקע (לא בהזנת סבב, כדי לא לאבד נתונים)
+    ['modal-history', 'modal-pause-game'].forEach(id => {
+      const modal = document.getElementById(id);
+      if (modal) {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) modal.classList.remove('open');
+        });
+      }
+    });
+
     // 8. ביטול סבב (Undo)
     const btnUndoRound = document.getElementById('btn-undo-round');
     if (btnUndoRound) {

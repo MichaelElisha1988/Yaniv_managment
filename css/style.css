@@ -1345,3 +1345,19 @@ input:checked + .slider:before {
   background: rgba(245, 158, 11, 0.16);
   border-color: var(--accent-gold);
 }
+
+.preview-hint {
+  color: var(--text-gold);
+  font-size: 0.85rem;
+}
+
+.preview-warning {
+  margin-top: 6px;
+  color: var(--accent-gold);
+  font-size: 0.82rem;
+}
+
+/* prevent double-tap zoom on fast tapping */
+button {
+  touch-action: manipulation;
+}

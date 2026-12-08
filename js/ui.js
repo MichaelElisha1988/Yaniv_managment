@@ -241,7 +241,7 @@ export class YanivUI {
     if (!modal) return;
 
     const activePlayers = game.getActivePlayers();
-    this.selectedCallerId = activePlayers[0]?.id || null;
+    this.selectedCallerId = null;
     this.roundCardInputs = {};
 
     activePlayers.forEach(p => {
@@ -386,7 +386,7 @@ export class YanivUI {
     if (!previewBox) return;
 
     if (!this.selectedCallerId) {
-      previewBox.innerHTML = '';
+      previewBox.innerHTML = '<div class="preview-hint">👆 בחרו מי הכריז יניב</div>';
       return;
     }
 
@@ -395,7 +395,9 @@ export class YanivUI {
       game.computeRound(this.selectedCallerId, this.roundCardInputs);
     const minOpponent = asafPlayer ? roundScores[asafPlayer.id] : null;
 
+    const limit = game.settings.yanivThreshold;
     const totalsHtml = `
+      ${callerCards > limit ? `<div class="preview-warning">⚠️ אפשר להכריז יניב רק עם ${limit} ומטה. בדקו את הערך של המכריז.</div>` : ''}
       <div class="preview-totals">
         ${activePlayers.map(p => {
           const total = newTotals[p.id];
