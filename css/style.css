@@ -1475,3 +1475,49 @@ button {
     transition: none !important;
   }
 }
+
+/* Levels & achievements */
+.roster-nickname { font-size: 0.76rem; color: var(--text-gold); }
+.roster-card-main .roster-player-info { flex: 1; }
+
+.btn-profile {
+  background: none;
+  border: none;
+  font-size: 1.3rem;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+#profile-body { display: flex; flex-direction: column; gap: 10px; }
+.profile-head { text-align: center; }
+.profile-avatar { font-size: 3rem; line-height: 1.2; }
+.profile-nickname { color: var(--text-gold); font-weight: 700; }
+.profile-xp { flex-shrink: 0; height: 8px; }
+
+.achievement-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.achievement {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  padding: 8px 4px;
+  font-size: 0.76rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+}
+
+.achievement small { font-size: 0.66rem; }
+.achievement-icon { font-size: 1.5rem; }
+
+.achievement.unlocked {
+  color: var(--text-main);
+  border-color: var(--border-gold);
+  background: rgba(251, 191, 36, 0.14);
+}

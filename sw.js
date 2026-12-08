@@ -1,8 +1,8 @@
 // קודם מהרשת (כדי שעדכונים יגיעו מיד), ובלי אינטרנט מהמטמון
-const CACHE = 'yaniv-v1';
+const CACHE = 'yaniv-v2';
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon-192.png',
-  'js/app.js', 'js/game.js', 'js/ui.js', 'js/storage.js', 'js/analytics.js', 'js/confetti.js',
+  'js/app.js', 'js/game.js', 'js/ui.js', 'js/storage.js', 'js/analytics.js', 'js/confetti.js', 'js/achievements.js',
 ];
 
 self.addEventListener('install', (event) => {
