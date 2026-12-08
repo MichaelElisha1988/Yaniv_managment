@@ -596,6 +596,7 @@ export class YanivUI {
           <span>ניקוד סופי ממוצע: <strong>${p.avgScore}</strong></span>
           <span>רצף שיא: <strong>${p.bestStreak}</strong></span>
           ${p.detailedGames > 0 ? `
+            <span class="stats-wide">קצב הכרזת יניב: <strong>${p.roundsPerCall === null ? '-' : `פעם ב-${p.roundsPerCall} סבבים`}</strong></span>
             <span>הצלחה ביניב: <strong>${p.yanivRate === null ? '-' : `${p.yanivRate}%`}</strong></span>
             <span>עשה אסף: <strong>${p.asafMade}</strong> · קיבל: <strong>${p.asafReceived}</strong></span>
             <span>איפוסים: <strong>${p.resets}</strong></span>

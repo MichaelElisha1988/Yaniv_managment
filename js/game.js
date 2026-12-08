@@ -352,6 +352,7 @@ export class YanivGame {
         halvesCount: 0,
         zerosCount: 0,
         highestRoundScore: 0,
+        roundsPlayed: 0,
       };
     });
 
@@ -380,6 +381,7 @@ export class YanivGame {
       for (const [pid, score] of Object.entries(round.roundScores)) {
         const pStat = stats.playerStats[pid];
         if (pStat) {
+          pStat.roundsPlayed++;
           if (score === 0) pStat.zerosCount++;
           if (score > pStat.highestRoundScore) pStat.highestRoundScore = score;
         }
