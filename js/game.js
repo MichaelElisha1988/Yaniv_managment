@@ -147,7 +147,8 @@ export class YanivGame {
       let halvedFrom = null;
       let halvedTo = null;
 
-      if (this.settings.halvingEnabled) {
+      // איפוס רק כשנוספו נקודות: מי שנשאר על 50 (0 נק' בסבב) לא נחתך שוב
+      if (this.settings.halvingEnabled && roundScores[pid] > 0) {
         if (newTotal === 50) {
           halved = true;
           halvedFrom = 50;
