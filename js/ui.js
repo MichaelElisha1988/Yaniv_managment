@@ -182,7 +182,7 @@ export class YanivUI {
 
       const reset = game.getNextReset(player.totalScore);
       const resetText = reset
-        ? `<span class="reset-tip">✂️ ${reset.remaining} נק' לאיפוס ל-${reset.to} (ב-${reset.at})</span>`
+        ? `<span class="reset-tip">✂️ ${reset.remaining} נק' לאיפוס ל-${reset.to}</span>`
         : '';
 
       return `
@@ -213,13 +213,16 @@ export class YanivUI {
 
           <div class="progress-bar-bg" title="${pct}% לפסילה">
             <div class="progress-bar-fill" style="width: ${pct}%; background: ${progressColor};"></div>
+            ${game.settings.halvingEnabled
+              ? [50, 100].filter(t => t < targetScore).map(t => `<span class="reset-mark" style="inset-inline-start: ${(t / targetScore) * 100}%"></span>`).join('')
+              : ''}
           </div>
 
           <div class="player-card-footer">
             <span>${lastScoreText || 'טרם שוחק'}</span>
+            ${player.isEliminated ? '' : resetText}
             <span>${player.isEliminated ? 'מחוץ למשחק' : `${targetScore + 1 - player.totalScore} נק' לפסילה`}</span>
           </div>
-          ${player.isEliminated ? '' : resetText}
         </div>
       `;
     }).join('');
@@ -286,7 +289,7 @@ export class YanivUI {
               </div>
               <div class="score-input-container">
                 <label style="font-size:0.78rem; color:var(--text-muted);">ערך קלפים:</label>
-                <input type="number" min="0" max="100" class="score-number-input" 
+                <input type="number" inputmode="numeric" min="0" max="100" class="score-number-input" 
                        id="input-score-${p.id}" value="${currentVal}" placeholder="0" />
               </div>
             </div>
@@ -544,7 +547,12 @@ export class YanivUI {
             }).join('')}
           </tr>
         `;
-      }).join('');
+      }).join('') + `
+        <tr class="history-total-row">
+          <td colspan="2">סה"כ</td>
+          ${game.players.map(p => `<td>${p.totalScore}</td>`).join('')}
+        </tr>
+      `;
     }
 
     modal.classList.add('open');
@@ -596,7 +604,7 @@ export class YanivUI {
     if (leaderboardPodium) {
       const sorted = game.getLeaderboard();
       leaderboardPodium.innerHTML = sorted.map((p, idx) => `
-        <div class="roster-card is-selected" style="margin-bottom: 8px; cursor: default;">
+        <div class="roster-card ${idx === 0 ? 'is-winner' : ''}" style="margin-bottom: 8px; cursor: default;">
           <div class="roster-card-main">
             <div class="roster-player-info">
               <span class="badge-rank badge-rank-${idx + 1}">#${idx + 1}</span>
