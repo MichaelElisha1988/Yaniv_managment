@@ -1585,3 +1585,12 @@ button {
 @keyframes sync-spin {
   to { transform: rotate(360deg); }
 }
+
+.cloud-history-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+#cloud-history small { color: var(--text-muted); }

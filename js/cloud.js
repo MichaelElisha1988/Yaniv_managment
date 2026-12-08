@@ -7,6 +7,7 @@ import { mergePlayers, mergeGames } from './sync.js';
 
 const CODE_KEY = 'yaniv_cloud_code_v1';
 const BASE_KEY = 'yaniv_cloud_base_v1';
+const HISTORY_KEY = 'yaniv_cloud_codes_v1';
 const MAX_SIZE = 900000;
 
 export const isValidCode = (code) => /^\d{9}$/.test(code);
@@ -31,7 +32,25 @@ function parseRemote(record) {
     typeof value === 'string' ? value.replace(/[<>]/g, '').replace(/"/g, '״') : value);
 }
 
-const loadBase = () => JSON.parse(localStorage.getItem(BASE_KEY) || '[]');
+// ה-base נשמר גם אחרי התנתקות, כדי שחיבור חוזר לאותו קוד ימזג נכון
+function loadBase(code) {
+  const saved = JSON.parse(localStorage.getItem(BASE_KEY) || 'null');
+  if (Array.isArray(saved)) return code === localStorage.getItem(CODE_KEY) ? saved : [];
+  return saved?.code === code ? saved.players : [];
+}
+
+function loadHistory() {
+  try {
+    return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]').filter(item => isValidCode(item.code));
+  } catch (e) {
+    return [];
+  }
+}
+
+function rememberCode(code) {
+  const others = loadHistory().filter(item => item.code !== code);
+  localStorage.setItem(HISTORY_KEY, JSON.stringify([{ code, date: Date.now() }, ...others].slice(0, 5)));
+}
 
 // קודם מורידים את הגרסה העדכנית, ממזגים ורק אז שומרים.
 // rev עולה באחד בכל שמירה, וכללי האבטחה דוחים שמירה שמבוססת על גרסה ישנה
@@ -39,7 +58,7 @@ async function runSync(code, attempt = 1) {
   const record = await request(code);
   const remote = parseRemote(record) || {};
   const rev = (Number(record?.rev) || 0) + 1;
-  const base = code === localStorage.getItem(CODE_KEY) ? loadBase() : [];
+  const base = loadBase(code);
   const localBefore = GameStorage.getSavedPlayers();
 
   const shared = {
@@ -61,7 +80,8 @@ async function runSync(code, attempt = 1) {
   GameStorage.saveAllPlayers(mergePlayers(shared.players, GameStorage.getSavedPlayers(), localBefore));
   GameStorage.saveArchivedGames(mergeGames(shared.completedGames, GameStorage.getArchivedGames()));
   localStorage.setItem(CODE_KEY, code);
-  localStorage.setItem(BASE_KEY, JSON.stringify(shared.players));
+  localStorage.setItem(BASE_KEY, JSON.stringify({ code, players: shared.players }));
+  rememberCode(code);
 }
 
 let queue = Promise.resolve();
@@ -104,8 +124,11 @@ export const Cloud = {
     return true;
   },
 
+  getHistory: loadHistory,
+
   disconnect() {
+    const code = this.getMyCode();
+    if (code) rememberCode(code);
     localStorage.removeItem(CODE_KEY);
-    localStorage.removeItem(BASE_KEY);
   },
 };
