@@ -20,7 +20,7 @@ const urlFor = (code) => `${DATABASE_URL.replace(/\/+$/, '')}/backups/${code}.js
 
 async function request(code, options) {
   const response = await fetch(urlFor(code), { cache: 'no-store', ...options });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
   return response.json();
 }
 
@@ -33,8 +33,12 @@ function parseRemote(record) {
 
 const loadBase = () => JSON.parse(localStorage.getItem(BASE_KEY) || '[]');
 
-async function runSync(code) {
-  const remote = parseRemote(await request(code)) || {};
+// קודם מורידים את הגרסה העדכנית, ממזגים ורק אז שומרים.
+// rev עולה באחד בכל שמירה, וכללי האבטחה דוחים שמירה שמבוססת על גרסה ישנה
+async function runSync(code, attempt = 1) {
+  const record = await request(code);
+  const remote = parseRemote(record) || {};
+  const rev = (Number(record?.rev) || 0) + 1;
   const base = code === localStorage.getItem(CODE_KEY) ? loadBase() : [];
   const localBefore = GameStorage.getSavedPlayers();
 
@@ -45,7 +49,13 @@ async function runSync(code) {
   };
   const data = JSON.stringify(shared);
   if (data.length > MAX_SIZE) throw new Error('too large');
-  await request(code, { method: 'PUT', body: JSON.stringify({ data, updatedAt: Date.now() }) });
+  try {
+    await request(code, { method: 'PUT', body: JSON.stringify({ data, rev, updatedAt: Date.now() }) });
+  } catch (e) {
+    // מכשיר אחר שמר בינתיים: מורידים מחדש וממזגים שוב
+    if ((e.status === 401 || e.status === 403) && attempt < 3) return runSync(code, attempt + 1);
+    throw e;
+  }
 
   // מעדכנים את המכשיר רק אחרי שהשמירה הצליחה, ובלי לאבד שינויים שקרו בינתיים
   GameStorage.saveAllPlayers(mergePlayers(shared.players, GameStorage.getSavedPlayers(), localBefore));
