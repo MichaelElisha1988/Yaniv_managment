@@ -1,6 +1,5 @@
 /**
  * כתובת מסד הנתונים של Firebase Realtime Database.
- * כל עוד היא ריקה, אזור שמירת הענן מוסתר באפליקציה.
- * לדוגמה: 'https://my-project-default-rtdb.europe-west1.firebasedatabase.app'
+ * אם משאירים אותה ריקה, אזור שמירת הענן מוסתר באפליקציה.
  */
-export const DATABASE_URL = '';
+export const DATABASE_URL = 'https://yanivmag-eea5e-default-rtdb.firebaseio.com';
