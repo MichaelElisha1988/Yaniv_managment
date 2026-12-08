@@ -7,6 +7,7 @@ import { YanivGame, DEFAULT_SETTINGS, MAX_PLAYERS, MIN_PLAYERS } from './game.js
 import { YanivUI } from './ui.js';
 import { GameStorage } from './storage.js';
 import { fireConfetti } from './confetti.js';
+import { getAchievements } from './achievements.js';
 
 const AVATARS = ['👑', '🦊', '🦁', '🐺', '🦉', '🐯', '🐼', '🦅', '🦄', '🐲', '🎩', '⚡'];
 const COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4', '#14b8a6', '#f97316'];
@@ -304,7 +305,7 @@ class App {
     }
 
     // סגירת חלונות צפייה בלחיצה על הרקע (לא בהזנת סבב, כדי לא לאבד נתונים)
-    ['modal-history', 'modal-pause-game', 'modal-stats'].forEach(id => {
+    ['modal-history', 'modal-pause-game', 'modal-stats', 'modal-profile'].forEach(id => {
       const modal = document.getElementById(id);
       if (modal) {
         modal.addEventListener('click', (e) => {
@@ -570,8 +571,10 @@ class App {
 
   finishGameEarly() {
     if (!this.game) return;
+    const achievementsBefore = this.getUnlockedAchievements();
     const winner = this.game.finishEarly();
     this.handleGameFinished();
+    this.announceAchievements(achievementsBefore);
     this.ui.showToast(`המשחק הסתיים מוקדם! ${winner.name} מנצח!`, '🏁');
   }
 
@@ -613,8 +616,26 @@ class App {
     this.game.history.forEach(round => this.revertRoundStats(round));
   }
 
+  getUnlockedAchievements() {
+    const unlocked = new Map();
+    GameStorage.getSavedPlayers().forEach(p => {
+      getAchievements(p.stats)
+        .filter(a => a.unlocked)
+        .forEach(a => unlocked.set(`${p.id}:${a.id}`, `${p.name}: ${a.icon} ${a.name}`));
+    });
+    return unlocked;
+  }
+
+  announceAchievements(before) {
+    const fresh = [...this.getUnlockedAchievements()].filter(([key]) => !before.has(key));
+    if (fresh.length === 0) return;
+    const text = fresh.map(([, label]) => this.ui.escapeHtml(label)).join('<br>');
+    setTimeout(() => this.ui.showToast(text, '🏅', 5000), 1800);
+  }
+
   submitRound(callerId, cardValues) {
     try {
+      const achievementsBefore = this.getUnlockedAchievements();
       const result = this.game.submitRound(callerId, cardValues);
       GameStorage.saveActiveGame(this.game.toJSON());
 
@@ -659,6 +680,7 @@ class App {
       } else {
         this.ui.renderActiveGame(this.game);
       }
+      this.announceAchievements(achievementsBefore);
     } catch (err) {
       console.error(err);
       this.ui.showToast(err.message || 'שגיאה בעיבוד הסבב', '❌');

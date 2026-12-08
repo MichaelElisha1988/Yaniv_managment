@@ -5,6 +5,7 @@
 
 import { fireConfetti } from './confetti.js';
 import { computeAnalytics } from './analytics.js';
+import { getLevel, getAchievements, getNickname } from './achievements.js';
 import { MAX_PLAYERS, MIN_PLAYERS } from './game.js';
 
 export class YanivUI {
@@ -99,8 +100,12 @@ export class YanivUI {
             <div class="roster-player-info">
               <div class="checkbox-custom">${isSelected ? '✓' : ''}</div>
               <div class="avatar-badge" style="border-color: ${p.color}">${p.avatar}</div>
-              <span class="roster-name">${this.escapeHtml(p.name)}</span>
+              <div>
+                <div class="roster-name">${this.escapeHtml(p.name)}</div>
+                <div class="roster-nickname">${getNickname(stats)} · רמה ${getLevel(stats).level}</div>
+              </div>
             </div>
+            <button type="button" class="btn-profile" data-player-id="${p.id}" title="רמה והישגים">🏅</button>
             <button type="button" class="btn-delete-roster" data-player-id="${p.id}" title="מחק שחקן מהמאגר">✕</button>
           </div>
 
@@ -126,9 +131,15 @@ export class YanivUI {
     // Toggle selection click
     container.querySelectorAll('.roster-card').forEach(card => {
       card.addEventListener('click', (e) => {
-        if (e.target.closest('.btn-delete-roster')) return;
+        if (e.target.closest('.btn-delete-roster, .btn-profile')) return;
         const pid = card.getAttribute('data-player-id');
         onToggleSelect(pid);
+      });
+    });
+
+    container.querySelectorAll('.btn-profile').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.openProfileModal(savedPlayers.find(p => p.id === btn.getAttribute('data-player-id')));
       });
     });
 
@@ -632,6 +643,40 @@ export class YanivUI {
       ${rivalHtml}
       <h4 class="stats-title">🕘 משחקים אחרונים</h4>
       ${recentHtml}
+    `;
+    modal.classList.add('open');
+  }
+
+  /**
+   * כרטיס שחקן: כינוי, רמה והישגים
+   */
+  openProfileModal(player) {
+    const modal = document.getElementById('modal-profile');
+    const body = document.getElementById('profile-body');
+    if (!modal || !body || !player) return;
+
+    const level = getLevel(player.stats);
+    const achievements = getAchievements(player.stats);
+
+    body.innerHTML = `
+      <div class="profile-head">
+        <div class="profile-avatar">${this.escapeHtml(player.avatar)}</div>
+        <div class="roster-name">${this.escapeHtml(player.name)}</div>
+        <div class="profile-nickname">${getNickname(player.stats)}</div>
+      </div>
+      <div class="preview-row"><strong>רמה ${level.level}: ${level.title}</strong><span>${level.next === null ? `${level.xp} נק' ניסיון` : `${level.xp} / ${level.next} נק' ניסיון`}</span></div>
+      <div class="progress-bar-bg profile-xp"><div class="progress-bar-fill" style="width: ${level.progress}%; background: var(--accent-gold);"></div></div>
+      <div class="stats-title">הישגים: ${achievements.filter(a => a.unlocked).length} מתוך ${achievements.length}</div>
+      <div class="achievement-grid">
+        ${achievements.map(a => `
+          <div class="achievement ${a.unlocked ? 'unlocked' : ''}">
+            <div class="achievement-icon">${a.unlocked ? a.icon : '🔒'}</div>
+            <strong>${a.name}</strong>
+            <small>${a.desc}</small>
+            <small>${a.current}/${a.goal}</small>
+          </div>
+        `).join('')}
+      </div>
     `;
     modal.classList.add('open');
   }
