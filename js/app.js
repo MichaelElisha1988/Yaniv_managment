@@ -667,7 +667,23 @@ class App {
     });
 
     onClick('btn-cloud-disconnect', async () => {
-      Cloud.disconnect();
+      const confirmed = await this.ui.confirmDialog({
+        title: 'התנתקות מהקוד',
+        message: `להתנתק מקוד ${Cloud.getMyCode()}? הוא יישמר ברשימת הקודים הקודמים.`,
+        icon: '☁️',
+        confirmText: 'התנתק',
+        cancelText: 'ביטול',
+        isDanger: true,
+      });
+      if (confirmed) Cloud.disconnect();
+    });
+
+    // חיבור חוזר לקוד מההיסטוריה
+    document.getElementById('cloud-history').addEventListener('click', (e) => {
+      const button = e.target.closest('[data-code]');
+      if (!button) return;
+      input.value = button.getAttribute('data-code');
+      document.getElementById('btn-cloud-join').click();
     });
 
     // סנכרון אוטומטי בפתיחת האפליקציה ובחזרה לאינטרנט
@@ -695,6 +711,17 @@ class App {
     document.getElementById('cloud-connected').hidden = !code;
     document.getElementById('cloud-disconnected').hidden = Boolean(code);
     document.getElementById('cloud-my-code').textContent = code ? `הקוד שלכם: ${code}` : '';
+
+    const history = Cloud.getHistory();
+    document.getElementById('cloud-history').innerHTML = history.length === 0 ? '' : `
+      <small>קודים שהתחברתם אליהם:</small>
+      ${history.map(item => `
+        <button type="button" class="btn-secondary cloud-history-item" data-code="${item.code}">
+          <strong>${item.code}</strong>
+          <span>${new Date(item.date).toLocaleDateString('he-IL')} · התחבר שוב</span>
+        </button>
+      `).join('')}
+    `;
   }
 
   async autoSync() {
