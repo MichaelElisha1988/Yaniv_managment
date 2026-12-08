@@ -1,9 +1,12 @@
 /**
- * גיבוי ושיתוף נתונים בענן לפי קוד של 9 ספרות (Firebase Realtime Database, REST)
+ * סנכרון שחקנים והיסטוריה בין מכשירים לפי קוד של 9 ספרות (Firebase Realtime Database, REST)
  */
 import { DATABASE_URL } from './cloud-config.js';
+import { GameStorage } from './storage.js';
+import { mergePlayers, mergeGames } from './sync.js';
 
 const CODE_KEY = 'yaniv_cloud_code_v1';
+const BASE_KEY = 'yaniv_cloud_base_v1';
 const MAX_SIZE = 900000;
 
 export const isValidCode = (code) => /^\d{9}$/.test(code);
@@ -21,30 +24,66 @@ async function request(code, options) {
   return response.json();
 }
 
+// הנתונים בענן יכולים להגיע מאדם אחר, ולכן מנקים תווים שמאפשרים להזריק HTML
+function parseRemote(record) {
+  if (!record?.data) return null;
+  return JSON.parse(record.data, (key, value) =>
+    typeof value === 'string' ? value.replace(/[<>]/g, '').replace(/"/g, '״') : value);
+}
+
+const loadBase = () => JSON.parse(localStorage.getItem(BASE_KEY) || '[]');
+
+async function runSync(code) {
+  const remote = parseRemote(await request(code)) || {};
+  const base = code === localStorage.getItem(CODE_KEY) ? loadBase() : [];
+  const localBefore = GameStorage.getSavedPlayers();
+
+  const shared = {
+    version: 1,
+    players: mergePlayers(remote.players, localBefore, base, { keepDeleted: true }),
+    completedGames: mergeGames(remote.completedGames, GameStorage.getArchivedGames()),
+  };
+  const data = JSON.stringify(shared);
+  if (data.length > MAX_SIZE) throw new Error('too large');
+  await request(code, { method: 'PUT', body: JSON.stringify({ data, updatedAt: Date.now() }) });
+
+  // מעדכנים את המכשיר רק אחרי שהשמירה הצליחה, ובלי לאבד שינויים שקרו בינתיים
+  GameStorage.saveAllPlayers(mergePlayers(shared.players, GameStorage.getSavedPlayers(), localBefore));
+  GameStorage.saveArchivedGames(mergeGames(shared.completedGames, GameStorage.getArchivedGames()));
+  localStorage.setItem(CODE_KEY, code);
+  localStorage.setItem(BASE_KEY, JSON.stringify(shared.players));
+}
+
+let queue = Promise.resolve();
+
 export const Cloud = {
   isConfigured: () => DATABASE_URL !== '',
 
   getMyCode: () => localStorage.getItem(CODE_KEY),
 
-  // שמירה תחת הקוד של המכשיר. בפעם הראשונה נוצר קוד פנוי חדש
-  async upload(json) {
-    const data = JSON.stringify(JSON.parse(json));
-    if (data.length > MAX_SIZE) throw new Error('too large');
+  // סנכרונים רצים בזה אחר זה
+  sync(code = this.getMyCode()) {
+    const result = queue.then(() => runSync(code));
+    queue = result.catch(() => {});
+    return result;
+  },
 
-    let code = this.getMyCode();
-    if (!code) {
-      do { code = generateCode(); } while (await request(code) !== null);
-    }
-
-    await request(code, { method: 'PUT', body: JSON.stringify({ data, updatedAt: Date.now() }) });
-    localStorage.setItem(CODE_KEY, code);
+  async create() {
+    let code;
+    do { code = generateCode(); } while (await request(code) !== null);
+    await this.sync(code);
     return code;
   },
 
-  // מחזיר את מחרוזת הנתונים, או null אם אין כלום תחת הקוד
-  async download(code) {
-    if (!isValidCode(code)) return null;
-    const record = await request(code);
-    return record?.data ?? null;
+  // התחברות לקוד קיים. מחזיר false אם אין כלום תחת הקוד
+  async join(code) {
+    if (!isValidCode(code) || await request(code) === null) return false;
+    await this.sync(code);
+    return true;
+  },
+
+  disconnect() {
+    localStorage.removeItem(CODE_KEY);
+    localStorage.removeItem(BASE_KEY);
   },
 };

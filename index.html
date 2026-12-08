@@ -356,14 +356,22 @@
           <button type="button" id="modal-btn-close-data" class="btn-icon" style="width: 32px; height: 32px;">✕</button>
         </div>
 
-        <!-- Cloud backup -->
+        <!-- Cloud sync -->
         <div id="cloud-section" class="cloud-section" hidden>
-          <label class="cloud-title">☁️ שמירה בענן עם קוד</label>
-          <div id="cloud-my-code" class="cloud-code" hidden></div>
-          <button type="button" id="btn-cloud-upload" class="btn-primary">שמור את הנתונים שלי בענן</button>
-          <div class="player-input-row">
-            <input type="text" id="input-cloud-code" class="input-styled" inputmode="numeric" maxlength="9" placeholder="קוד בן 9 ספרות" />
-            <button type="button" id="btn-cloud-download" class="btn-primary btn-gold">הורד</button>
+          <label class="cloud-title">☁️ סנכרון בין מכשירים</label>
+
+          <div id="cloud-connected" class="cloud-block" hidden>
+            <div id="cloud-my-code" class="cloud-code"></div>
+            <button type="button" id="btn-cloud-sync" class="btn-primary">סנכרן עכשיו</button>
+            <button type="button" id="btn-cloud-disconnect" class="btn-secondary">התנתק מהקוד</button>
+          </div>
+
+          <div id="cloud-disconnected" class="cloud-block" hidden>
+            <button type="button" id="btn-cloud-create" class="btn-primary">צור קוד חדש</button>
+            <div class="player-input-row">
+              <input type="text" id="input-cloud-code" class="input-styled" inputmode="numeric" maxlength="9" placeholder="קוד בן 9 ספרות" />
+              <button type="button" id="btn-cloud-join" class="btn-primary btn-gold">התחבר</button>
+            </div>
           </div>
         </div>
 

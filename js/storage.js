@@ -197,6 +197,14 @@ export const GameStorage = {
     }
   },
 
+  saveArchivedGames(games) {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(games));
+    } catch (e) {
+      console.error('Failed to save games:', e);
+    }
+  },
+
   getArchivedGames() {
     try {
       return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
