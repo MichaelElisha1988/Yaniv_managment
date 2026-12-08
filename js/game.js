@@ -72,6 +72,17 @@ export class YanivGame {
     return this.players.filter(p => !p.isEliminated);
   }
 
+  /**
+   * נקודת האיפוס / החצי הקרובה לשחקן, או null אם אין כזו
+   */
+  getNextReset(score) {
+    if (!this.settings.halvingEnabled) return null;
+    const at = [50, 100].find(t => t > score && t <= this.settings.targetScore);
+    if (at === undefined) return null;
+    const to = at === 50 ? this.settings.halving50To : this.settings.halving100To;
+    return { at, to, remaining: at - score };
+  }
+
   getCurrentDealer() {
     const active = this.getActivePlayers();
     if (active.length === 0) return null;
@@ -79,18 +90,9 @@ export class YanivGame {
   }
 
   /**
-   * עיבוד והזנת תוצאות סבב
+   * חישוב תוצאות סבב בלי לשנות את מצב המשחק
    */
-  submitRound(callerId, cardValues) {
-    if (this.isGameOver) {
-      throw new Error('המשחק כבר הסתיים');
-    }
-
-    const caller = this.players.find(p => p.id === callerId);
-    if (!caller || caller.isEliminated) {
-      throw new Error('שחקן מכריז יניב לא תקין');
-    }
-
+  computeRound(callerId, cardValues) {
     const callerCards = Number(cardValues[callerId] ?? 0);
     const activePlayers = this.getActivePlayers();
 
@@ -112,6 +114,7 @@ export class YanivGame {
     const isAsaf = asafPlayer !== null;
     const roundScores = {};
     const halvingEvents = [];
+    const newTotals = {};
 
     // 2. חישוב נקודות סבב לכל שחקן
     for (const player of activePlayers) {
@@ -167,8 +170,31 @@ export class YanivGame {
         });
       }
 
-      player.scoresHistory.push(roundScores[pid]);
-      player.totalScore = newTotal;
+      newTotals[pid] = newTotal;
+    }
+
+    return { callerCards, activePlayers, asafPlayer, isAsaf, roundScores, halvingEvents, newTotals };
+  }
+
+  /**
+   * עיבוד והזנת תוצאות סבב
+   */
+  submitRound(callerId, cardValues) {
+    if (this.isGameOver) {
+      throw new Error('המשחק כבר הסתיים');
+    }
+
+    const caller = this.players.find(p => p.id === callerId);
+    if (!caller || caller.isEliminated) {
+      throw new Error('שחקן מכריז יניב לא תקין');
+    }
+
+    const { callerCards, activePlayers, asafPlayer, isAsaf, roundScores, halvingEvents, newTotals } =
+      this.computeRound(callerId, cardValues);
+
+    for (const player of activePlayers) {
+      player.scoresHistory.push(roundScores[player.id]);
+      player.totalScore = newTotals[player.id];
     }
 
     // 4. בדיקת פסילות
@@ -184,6 +210,7 @@ export class YanivGame {
     // 5. שמירת הסבב בהיסטוריה
     const roundResult = {
       roundNumber: this.currentRound,
+      dealerIndex: this.dealerIndex,
       callerId,
       callerName: caller.name,
       callerCards,
@@ -254,7 +281,9 @@ export class YanivGame {
     this.winner = null;
 
     const remaining = this.getActivePlayers();
-    if (this.dealerIndex > 0) {
+    if (lastRound.dealerIndex !== undefined) {
+      this.dealerIndex = lastRound.dealerIndex;
+    } else if (this.dealerIndex > 0) {
       this.dealerIndex = (this.dealerIndex - 1 + (remaining.length || 1)) % (remaining.length || 1);
     }
 

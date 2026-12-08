@@ -318,8 +318,10 @@ class App {
         });
 
         if (confirmed) {
+          const round = this.game.history[this.game.history.length - 1];
           const success = this.game.undoLastRound();
           if (success) {
+            this.revertRoundStats(round);
             GameStorage.saveActiveGame(this.game.toJSON());
             this.ui.renderActiveGame(this.game);
             this.ui.showToast('הסבב האחרון בוטל בהצלחה', '↩️');
@@ -498,7 +500,7 @@ class App {
     }
   }
 
-  startGame() {
+  async startGame() {
     if (this.selectedPlayerIds.length < MIN_PLAYERS) {
       this.ui.showToast(`נא לבחור לפחות ${MIN_PLAYERS} שחקנים`, '⚠️');
       return;
@@ -506,6 +508,18 @@ class App {
     if (this.selectedPlayerIds.length > MAX_PLAYERS) {
       this.ui.showToast(`ניתן לבחור עד ${MAX_PLAYERS} שחקנים בלבד`, '⚠️');
       return;
+    }
+
+    if (this.game && !this.game.isGameOver) {
+      const confirmed = await this.ui.confirmDialog({
+        title: 'יש משחק מושהה',
+        message: 'התחלת משחק חדש תמחק את המשחק המושהה. להמשיך?',
+        icon: '⚠️',
+        confirmText: 'התחל משחק חדש',
+        cancelText: 'ביטול',
+        isDanger: true,
+      });
+      if (!confirmed) return;
     }
 
     const playersToPlay = this.savedPlayers.filter(p => this.selectedPlayerIds.includes(p.id));
@@ -558,6 +572,20 @@ class App {
       this.showSetupView();
       this.ui.showToast('המשחק בוטל', '🗑️');
     }
+  }
+
+  // החזרת סטטיסטיקות הקריירה לאחר ביטול סבב
+  revertRoundStats(round) {
+    if (round.isAsaf) {
+      GameStorage.recordPlayerDeltas(round.callerId, { asafReceived: -1 });
+      GameStorage.recordPlayerDeltas(round.asafPlayerId, { asafMade: -1 });
+    } else {
+      GameStorage.recordPlayerDeltas(round.callerId, { roundsWon: -1 });
+    }
+    round.halvingEvents.forEach(h => {
+      GameStorage.recordPlayerDeltas(h.playerId, { resetsCount: -1 });
+    });
+    this.savedPlayers = GameStorage.getSavedPlayers();
   }
 
   submitRound(callerId, cardValues) {

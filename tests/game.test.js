@@ -109,3 +109,22 @@ console.log('--- Running Yaniv Game Engine Tests (5 Players, Pause & Finish Earl
 console.log('🎉 ALL ENGINE TESTS PASSED!');
 
 
+
+// Test 6: Next reset distance
+{
+  const game = new YanivGame([{ id: 'p1', name: 'Alice' }, { id: 'p2', name: 'Bob' }]);
+  assert(game.getNextReset(2).remaining === 48, '2 points -> 48 to next reset');
+  assert(game.getNextReset(50).remaining === 50, '50 points -> 50 to reset at 100');
+  assert(game.getNextReset(100) === null, 'No reset above 100');
+  game.settings.halvingEnabled = false;
+  assert(game.getNextReset(2) === null, 'No reset when rule is off');
+}
+
+// Test 7: Undo restores the dealer after the rotation wraps
+{
+  const game = new YanivGame([{ id: 'p1', name: 'Alice' }, { id: 'p2', name: 'Bob' }]);
+  game.submitRound('p1', { p1: 1, p2: 5 });
+  game.submitRound('p1', { p1: 1, p2: 5 });
+  game.undoLastRound();
+  assert(game.dealerIndex === 1, 'Dealer restored after undo');
+}
