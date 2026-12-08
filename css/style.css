@@ -1177,15 +1177,15 @@ input:checked + .slider:before {
 /* Toast */
 #toast-container {
   position: fixed;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 10px;
+  left: 12px;
+  right: 12px;
   z-index: 200;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 6px;
   pointer-events: none;
-  max-width: 92vw;
 }
 
 .toast {
@@ -1404,3 +1404,70 @@ button {
 .stats-player-grid strong { color: var(--text-main); }
 
 .stats-player-grid .stats-wide { grid-column: 1 / -1; }
+
+/* ==========================================================================
+   Visual refresh
+   ========================================================================== */
+.player-card {
+  border-inline-start: 5px solid var(--player-color, var(--border-subtle));
+}
+
+.player-card.is-leader {
+  border-inline-start-color: var(--player-color, var(--accent-gold));
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.16), var(--bg-glass-card) 65%);
+}
+
+.player-card.is-danger {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.18), var(--bg-glass-card) 65%);
+}
+
+.player-card.is-danger .score-number { color: var(--accent-ruby); }
+.player-card .score-number { font-size: 2.3rem; }
+.player-card .progress-bar-bg { height: 8px; flex-shrink: 0; }
+
+.career-stats-row {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.career-stats-row .stat-pill {
+  flex-direction: column;
+  gap: 0;
+  padding: 3px 2px;
+  border-radius: var(--radius-sm);
+}
+
+.career-stats-row small {
+  font-size: 0.66rem;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.setup-card, .player-card, .roster-card {
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.roster-card.is-selected {
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.roster-card, .caller-card, .chip-btn, .btn-icon, .pause-btn-option {
+  transition: transform 0.1s ease, background 0.2s, border-color 0.2s;
+}
+
+.roster-card:active, .caller-card:active, .chip-btn:active, .btn-icon:active, .pause-btn-option:active {
+  transform: scale(0.97);
+}
+
+.caller-card.selected {
+  border-color: var(--accent-gold);
+  background: rgba(251, 191, 36, 0.18);
+  box-shadow: var(--shadow-gold-glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

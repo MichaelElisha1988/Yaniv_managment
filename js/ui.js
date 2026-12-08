@@ -21,6 +21,8 @@ export class YanivUI {
     toast.className = 'toast';
     toast.innerHTML = `<span>${icon}</span><span>${message}</span>`;
     container.appendChild(toast);
+    // לא יותר משתי הודעות על המסך בו-זמנית
+    while (container.children.length > 2) container.firstElementChild.remove();
 
     setTimeout(() => {
       toast.style.opacity = '0';
@@ -105,16 +107,16 @@ export class YanivUI {
           <!-- Career Stats -->
           <div class="career-stats-row">
             <span class="stat-pill wins" title="ניצחונות במשחק">
-              <span>🏆</span> <span>ניצח:</span> <strong>${stats.gamesWon || 0}</strong>
+              <strong>🏆 ${stats.gamesWon || 0}</strong><small>ניצחונות</small>
             </span>
             <span class="stat-pill asaf-made" title="אספים שעשה בהצלחה">
-              <span>⚡</span> <span>עשה אסף:</span> <strong>${stats.asafMade || 0}</strong>
+              <strong>⚡ ${stats.asafMade || 0}</strong><small>עשה אסף</small>
             </span>
             <span class="stat-pill asaf-got" title="אספים שחטף כשהכריז">
-              <span>💥</span> <span>קיבל אסף:</span> <strong>${stats.asafReceived || 0}</strong>
+              <strong>💥 ${stats.asafReceived || 0}</strong><small>קיבל אסף</small>
             </span>
             <span class="stat-pill resets" title="סך איפוסים וחצאים שהשיג">
-              <span>✂️</span> <span>איפוסים:</span> <strong>${stats.resetsCount || 0}</strong>
+              <strong>✂️ ${stats.resetsCount || 0}</strong><small>איפוסים</small>
             </span>
           </div>
         </div>
@@ -187,7 +189,7 @@ export class YanivUI {
         : '';
 
       return `
-        <div class="player-card ${isLeader ? 'is-leader' : ''} ${player.isEliminated ? 'is-eliminated' : ''}" data-player-id="${player.id}">
+        <div class="player-card ${isLeader ? 'is-leader' : ''} ${player.isEliminated ? 'is-eliminated' : ''} ${!player.isEliminated && pct > 75 ? 'is-danger' : ''}" style="--player-color: ${player.color}" data-player-id="${player.id}">
           ${hadHalvingLastRound ? `<div class="halved-badge">✂️ חצי!</div>` : ''}
 
           <div class="player-card-header">
@@ -201,7 +203,7 @@ export class YanivUI {
                 <div>
                   ${player.isEliminated
                     ? `<span class="eliminated-tag">נפסל (סבב ${player.eliminatedInRound})</span>`
-                    : `<span class="badge-rank badge-rank-${rankIdx + 1}">מקום ${rankIdx + 1}</span>`}
+                    : `<span class="badge-rank badge-rank-${rankIdx + 1}">${isLeader ? '👑 ' : ''}מקום ${rankIdx + 1}</span>`}
                 </div>
               </div>
             </div>
@@ -588,7 +590,7 @@ export class YanivUI {
     const playersHtml = data.players.map((p, i) => `
       <div class="stats-player">
         <div class="stats-player-head">
-          <strong>${i + 1}. ${esc(p.name)}</strong>
+          <strong>${['🥇', '🥈', '🥉'][i] || `${i + 1}.`} ${esc(p.name)}</strong>
           <span>ניצחונות: ${p.wins} · משחקים: ${p.games} (${p.winRate}%)</span>
         </div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: ${p.winRate}%; background: var(--accent-gold);"></div></div>
