@@ -538,6 +538,7 @@ class App {
         isDanger: true,
       });
       if (!confirmed) return;
+      this.discardGameStats();
     }
 
     const playersToPlay = this.savedPlayers.filter(p => this.selectedPlayerIds.includes(p.id));
@@ -585,6 +586,7 @@ class App {
     });
 
     if (confirmed) {
+      this.discardGameStats();
       GameStorage.clearActiveGame();
       this.game = null;
       this.showSetupView();
@@ -604,6 +606,11 @@ class App {
       GameStorage.recordPlayerDeltas(h.playerId, { resetsCount: -1 });
     });
     this.savedPlayers = GameStorage.getSavedPlayers();
+  }
+
+  // משחק שבוטל לא נספר בסטטיסטיקות של השחקנים
+  discardGameStats() {
+    this.game.history.forEach(round => this.revertRoundStats(round));
   }
 
   submitRound(callerId, cardValues) {
@@ -724,6 +731,10 @@ class App {
 
 document.addEventListener('DOMContentLoaded', () => {
   window.yanivApp = new App();
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker failed:', err));
+  }
 
   // הפעלת טסטים בדפדפן אך ורק כאשר האפליקציה רצה בסביבת localhost
   const isLocalhost = window.location.hostname === 'localhost' ||
