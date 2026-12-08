@@ -128,3 +128,15 @@ console.log('🎉 ALL ENGINE TESTS PASSED!');
   game.undoLastRound();
   assert(game.dealerIndex === 1, 'Dealer restored after undo');
 }
+
+// Test 8: After dropping from 100 to 50, a Yaniv (0 points) must not reset again
+{
+  const game = new YanivGame([{ id: 'p1', name: 'Alice' }, { id: 'p2', name: 'Bob' }]);
+  const alice = game.players[0];
+  alice.totalScore = 80;
+  game.submitRound('p2', { p1: 20, p2: 1 });
+  const yaniv = game.submitRound('p1', { p1: 2, p2: 10 });
+  assert(alice.totalScore === 50 && yaniv.halvingEvents.length === 0, 'Stays at 50 after a Yaniv');
+  game.submitRound('p2', { p1: 8, p2: 1 });
+  assert(alice.totalScore === 58, 'Adds points on top of 50');
+}
