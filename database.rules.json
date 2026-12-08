@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "backups": {
+      "$code": {
+        ".read": "$code.matches(/^[0-9]{9}$/)",
+        ".write": "$code.matches(/^[0-9]{9}$/) && newData.exists()",
+        ".validate": "newData.hasChildren(['data', 'updatedAt']) && newData.child('data').isString() && newData.child('data').val().length <= 900000"
+      }
+    }
+  }
+}

@@ -8,6 +8,7 @@ import { YanivUI } from './ui.js';
 import { GameStorage } from './storage.js';
 import { fireConfetti } from './confetti.js';
 import { getAchievements } from './achievements.js';
+import { Cloud, isValidCode } from './cloud.js';
 
 const AVATARS = ['👑', '🦊', '🦁', '🐺', '🦉', '🐯', '🐼', '🦅', '🦄', '🐲', '🎩', '⚡'];
 const COLORS = ['#10b981', '#3b82f6', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4', '#14b8a6', '#f97316'];
@@ -314,6 +315,8 @@ class App {
       }
     });
 
+    this.bindCloudEvents();
+
     // סטטיסטיקה
     const btnStats = document.getElementById('btn-open-stats');
     if (btnStats) {
@@ -614,6 +617,71 @@ class App {
   // משחק שבוטל לא נספר בסטטיסטיקות של השחקנים
   discardGameStats() {
     this.game.history.forEach(round => this.revertRoundStats(round));
+  }
+
+  bindCloudEvents() {
+    const section = document.getElementById('cloud-section');
+    if (!section || !Cloud.isConfigured()) return;
+    section.hidden = false;
+
+    const codeBox = document.getElementById('cloud-my-code');
+    const input = document.getElementById('input-cloud-code');
+    const btnUpload = document.getElementById('btn-cloud-upload');
+    const btnDownload = document.getElementById('btn-cloud-download');
+
+    const showCode = () => {
+      const code = Cloud.getMyCode();
+      codeBox.hidden = !code;
+      codeBox.textContent = code ? `הקוד שלך: ${code}` : '';
+    };
+    showCode();
+
+    btnUpload.addEventListener('click', async () => {
+      btnUpload.disabled = true;
+      try {
+        const code = await Cloud.upload(GameStorage.exportAllData());
+        showCode();
+        this.ui.showToast(`הנתונים נשמרו! הקוד: ${code}`, '☁️', 5000);
+      } catch (e) {
+        console.error('Cloud upload failed:', e);
+        this.ui.showToast('השמירה בענן נכשלה. בדקו את החיבור לאינטרנט.', '⚠️');
+      }
+      btnUpload.disabled = false;
+    });
+
+    btnDownload.addEventListener('click', async () => {
+      const code = input.value.trim();
+      if (!isValidCode(code)) {
+        this.ui.showToast('הקוד חייב להכיל 9 ספרות', '⚠️');
+        return;
+      }
+      btnDownload.disabled = true;
+      try {
+        const data = await Cloud.download(code);
+        if (data === null) {
+          this.ui.showToast('לא נמצאו נתונים עבור הקוד הזה', '⚠️');
+        } else {
+          const confirmed = await this.ui.confirmDialog({
+            title: 'טעינת נתונים מהענן',
+            message: 'היסטוריית המשחקים והמשחק הפעיל במכשיר יוחלפו, ושחקנים עם אותו שם יעודכנו. להמשיך?',
+            icon: '☁️',
+            confirmText: 'טען נתונים',
+            cancelText: 'ביטול',
+            isDanger: true,
+          });
+          if (confirmed) {
+            const result = GameStorage.importAllData(data);
+            if (!result.success) throw new Error(result.error);
+            this.ui.showToast('הנתונים נטענו בהצלחה', '✅');
+            setTimeout(() => location.reload(), 1200);
+          }
+        }
+      } catch (e) {
+        console.error('Cloud download failed:', e);
+        this.ui.showToast('הטעינה מהענן נכשלה', '⚠️');
+      }
+      btnDownload.disabled = false;
+    });
   }
 
   getUnlockedAchievements() {

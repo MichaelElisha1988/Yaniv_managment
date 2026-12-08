@@ -273,7 +273,9 @@ export const GameStorage = {
         return { success: false, error: 'נתונים ריקים או לא תקינים' };
       }
 
-      const parsed = JSON.parse(jsonString);
+      // הנתונים יכולים להגיע מאדם אחר, ולכן מנקים תווים שמאפשרים להזריק HTML
+      const parsed = JSON.parse(jsonString, (key, value) =>
+        typeof value === 'string' ? value.replace(/[<>]/g, '').replace(/"/g, '״') : value);
 
       if (!parsed || typeof parsed !== 'object') {
         return { success: false, error: 'פורמט הנתונים אינו תקין' };
