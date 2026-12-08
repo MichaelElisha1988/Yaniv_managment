@@ -4,7 +4,7 @@
       "$code": {
         ".read": "$code.matches(/^[0-9]{9}$/)",
         ".write": "$code.matches(/^[0-9]{9}$/) && newData.exists()",
-        ".validate": "newData.hasChildren(['data', 'updatedAt']) && newData.child('data').isString() && newData.child('data').val().length <= 900000"
+        ".validate": "newData.hasChildren(['data', 'updatedAt']) && newData.child('data').isString() && newData.child('data').val().length <= 900000 && newData.child('rev').isNumber() && ((!data.child('rev').exists() && newData.child('rev').val() === 1) || newData.child('rev').val() === data.child('rev').val() + 1)"
       }
     }
   }
