@@ -624,6 +624,7 @@ class App {
     if (!section || !Cloud.isConfigured()) return;
     section.hidden = false;
     this.updateCloudView();
+    Cloud.onStatus = (status) => this.showSyncStatus(status);
 
     const input = document.getElementById('input-cloud-code');
     const onClick = (id, action) => {
@@ -663,7 +664,6 @@ class App {
     onClick('btn-cloud-sync', async () => {
       await Cloud.sync();
       this.refreshAfterSync();
-      this.ui.showToast('הנתונים מסונכרנים', '✅');
     });
 
     onClick('btn-cloud-disconnect', async () => {
@@ -673,6 +673,21 @@ class App {
     // סנכרון אוטומטי בפתיחת האפליקציה ובחזרה לאינטרנט
     this.autoSync();
     window.addEventListener('online', () => this.autoSync());
+  }
+
+  showSyncStatus(status) {
+    const indicator = document.getElementById('sync-indicator');
+    if (!indicator) return;
+    const texts = { syncing: 'מסתנכרן עם הענן...', done: '✅ הנתונים מסונכרנים', error: '⚠️ הסנכרון נכשל' };
+
+    clearTimeout(this.syncIndicatorTimer);
+    indicator.className = `sync-indicator is-${status}`;
+    indicator.querySelector('span').textContent = texts[status];
+    indicator.hidden = false;
+
+    if (status !== 'syncing') {
+      this.syncIndicatorTimer = setTimeout(() => { indicator.hidden = true; }, status === 'error' ? 4000 : 2000);
+    }
   }
 
   updateCloudView() {

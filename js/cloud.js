@@ -71,9 +71,21 @@ export const Cloud = {
 
   getMyCode: () => localStorage.getItem(CODE_KEY),
 
+  // מוחלף על ידי האפליקציה כדי להציג את מצב הסנכרון
+  onStatus: () => {},
+
   // סנכרונים רצים בזה אחר זה
   sync(code = this.getMyCode()) {
-    const result = queue.then(() => runSync(code));
+    const result = queue.then(async () => {
+      this.onStatus('syncing');
+      try {
+        await runSync(code);
+        this.onStatus('done');
+      } catch (e) {
+        this.onStatus('error');
+        throw e;
+      }
+    });
     queue = result.catch(() => {});
     return result;
   },
