@@ -14,7 +14,7 @@ export function computeAnalytics(games = []) {
     if (!players.has(name)) {
       players.set(name, {
         name, games: 0, wins: 0, totalScore: 0, streak: 0, bestStreak: 0,
-        detailedGames: 0, yanivWins: 0, asafMade: 0, asafReceived: 0, resets: 0, worstRound: 0,
+        detailedGames: 0, yanivWins: 0, asafMade: 0, asafReceived: 0, resets: 0, worstRound: 0, paceRounds: 0, paceCalls: 0,
       });
     }
     return players.get(name);
@@ -49,6 +49,12 @@ export function computeAnalytics(games = []) {
         s.asafReceived += p.stats.asafVictim || 0;
         s.resets += p.stats.halvesCount || 0;
         s.worstRound = Math.max(s.worstRound, p.stats.highestRoundScore || 0);
+
+        // קצב הכרזה: נספרות כל ההכרזות, גם כאלה שנגמרו באסף
+        if (p.stats.roundsPlayed) {
+          s.paceRounds += p.stats.roundsPlayed;
+          s.paceCalls += (p.stats.yanivCalls || 0) + (p.stats.asafVictim || 0);
+        }
       }
     });
 
@@ -64,6 +70,7 @@ export function computeAnalytics(games = []) {
       ...s,
       winRate: Math.round((s.wins / s.games) * 100),
       avgScore: Math.round(s.totalScore / s.games),
+      roundsPerCall: s.paceCalls > 0 ? Math.round((s.paceRounds / s.paceCalls) * 10) / 10 : null,
       yanivRate: calls > 0 ? Math.round((s.yanivWins / calls) * 100) : null,
     };
   }).sort((a, b) => b.wins - a.wins || b.winRate - a.winRate || a.avgScore - b.avgScore);

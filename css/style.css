@@ -1402,3 +1402,5 @@ button {
 }
 
 .stats-player-grid strong { color: var(--text-main); }
+
+.stats-player-grid .stats-wide { grid-column: 1 / -1; }
